@@ -12,7 +12,13 @@ Internal **Executive & AI Command Dashboard** for the **Compastian Group** ecosy
 
 ## Screenshots
 
-![AI Command Dashboard Desktop](./docs/screenshots/desktop.jpg)
+| Desktop (`1440×900`) | Laptop (`1024×768`) |
+| :---: | :---: |
+| ![Desktop](./docs/screenshots/desktop.jpg) | ![Laptop](./docs/screenshots/laptop.jpg) |
+
+| Tablet (`768×1024`) |
+| :---: |
+| ![Tablet](./docs/screenshots/tablet.jpg) |
 
 ---
 
