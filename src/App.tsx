@@ -39,6 +39,7 @@ export function App() {
   const [aiStatus, setAiStatus] = useState('checking');
   const [catStatus, setCatStatus] = useState('checking');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [cfg, setCfg] = useState<typeof DEFAULT_CFG>(() => {
     try {
       const raw = localStorage.getItem('cg_command_settings');
@@ -78,6 +79,14 @@ export function App() {
 
   return (
     <div className="shell">
+      {/* Separated Status Indicator Bar */}
+      <div className="status-bar" aria-label="Status Layanan">
+        <span className="badge mono"><span className={`dot ${aiStatus === 'offline' ? 'warn' : ''}`} />AI: {aiStatus}</span>
+        <span className="badge mono"><span className={`dot ${catStatus === 'offline' ? 'warn' : ''}`} />Catalog: {catStatus}</span>
+        <span className="badge mono">Mode: {cfg.mode}</span>
+      </div>
+
+      {/* Clean Inline Navigation Bar (with Burger Toggle) */}
       <header className="glass topbar">
         <a className="brand" href="/">
           <img src="/brand/logo-cg-dark-bg.png" alt="Compastian Group" />
@@ -85,16 +94,49 @@ export function App() {
             COMPASTIAN <span style={{ fontWeight: 400, color: '#9ca3af' }}>COMMAND</span>
           </span>
         </a>
-        <div className="nav-links">
-          <span className="badge mono"><span className={`dot ${aiStatus === 'offline' ? 'warn' : ''}`} />AI: {aiStatus}</span>
-          <span className="badge mono"><span className={`dot ${catStatus === 'offline' ? 'warn' : ''}`} />Catalog: {catStatus}</span>
+
+        <nav className="nav-links" aria-label="Navigasi Utama">
           <a href="http://localhost:3000/" target="_blank" rel="noreferrer">Marketfront ↗</a>
           <a href="http://localhost:8082/" target="_blank" rel="noreferrer">Company Profile ↗</a>
-          <button type="button" className="badge mono" style={{ cursor: 'pointer', color: '#f8fafc' }} onClick={() => setSettingsOpen(true)}>
-            ⚙ Settings ({cfg.mode})
+          <button type="button" className="nav-btn mono" onClick={() => setSettingsOpen(true)}>
+            ⚙ Settings
           </button>
           <a className="btn-primary" href={`${cfg.analyticsApi}/docs`} target="_blank" rel="noreferrer">FastAPI Docs</a>
-        </div>
+        </nav>
+
+        <button
+          type="button"
+          className="burger-btn"
+          aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          {menuOpen ? (
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <line x1="6" y1="6" x2="18" y2="18" />
+              <line x1="18" y1="6" x2="6" y2="18" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          )}
+        </button>
+
+        {menuOpen && (
+          <nav className="glass mobile-menu" aria-label="Menu Mobile">
+            <a href="http://localhost:3000/" target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>Marketfront ↗</a>
+            <a href="http://localhost:8082/" target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>Company Profile ↗</a>
+            <button type="button" className="nav-btn mono" onClick={() => { setMenuOpen(false); setSettingsOpen(true); }}>
+              ⚙ Settings ({cfg.mode})
+            </button>
+            <a className="btn-primary" style={{ textAlign: 'center' }} href={`${cfg.analyticsApi}/docs`} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>
+              FastAPI Docs
+            </a>
+          </nav>
+        )}
       </header>
 
       <section style={{ padding: '12px 4px 8px' }}>
