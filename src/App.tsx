@@ -40,6 +40,11 @@ export function App() {
   const [catStatus, setCatStatus] = useState('checking');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [prodQuery, setProdQuery] = useState('');
+  const [prodType, setProdType] = useState<'all' | 'free' | 'paid'>('all');
+  const [prodCat, setProdCat] = useState('all');
+  const [prodPage, setProdPage] = useState(1);
+  const [prodPageSize, setProdPageSize] = useState(10);
   const [cfg, setCfg] = useState<typeof DEFAULT_CFG>(() => {
     try {
       const raw = localStorage.getItem('cg_command_settings');
@@ -76,6 +81,17 @@ export function App() {
   }, [cfg]);
 
   const maxVal = Math.max(70, ...trend.map((t) => Math.max(t.actual ?? 0, t.forecast)));
+  const prodCategories = ['all', ...Array.from(new Set(products.map((p) => p.category)))];
+  const filteredProducts = products.filter((p) => {
+    const q = prodQuery.trim().toLowerCase();
+    const okQ = !q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+    const okType = prodType === 'all' || (prodType === 'free' ? p.isFree || p.price === 0 : !p.isFree && p.price > 0);
+    const okCat = prodCat === 'all' || p.category === prodCat;
+    return okQ && okType && okCat;
+  });
+  const prodTotalPages = Math.max(1, Math.ceil(filteredProducts.length / prodPageSize));
+  const safeProdPage = Math.min(prodPage, prodTotalPages);
+  const pageProducts = filteredProducts.slice((safeProdPage - 1) * prodPageSize, safeProdPage * prodPageSize);
 
   return (
     <div className="shell">
@@ -252,6 +268,116 @@ export function App() {
           </div>
         </section>
       </div>
+
+      <section className="glass card" style={{ marginTop: 18 }}>
+        <div className="card-head" style={{ flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <h2 className="card-title">Katalog Produk &amp; Layanan ({filteredProducts.length} / {products.length})</h2>
+            <div className="mono" style={{ fontSize: 11, color: '#9ca3af', marginTop: 4 }}>
+              Search • Filter • Sticky Scroller • Pagination
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <input
+              type="search"
+              placeholder="Cari nama, SKU, kategori..."
+              value={prodQuery}
+              onChange={(e) => { setProdQuery(e.target.value); setProdPage(1); }}
+              className="ctrl-input"
+              style={{ minWidth: 200 }}
+            />
+            <select
+              aria-label="Filter tipe harga"
+              value={prodType}
+              onChange={(e) => { setProdType(e.target.value as 'all' | 'free' | 'paid'); setProdPage(1); }}
+              className="ctrl-input"
+            >
+              <option value="all">Semua Harga</option>
+              <option value="free">Gratis</option>
+              <option value="paid">Berbayar</option>
+            </select>
+            <select
+              aria-label="Filter kategori"
+              value={prodCat}
+              onChange={(e) => { setProdCat(e.target.value); setProdPage(1); }}
+              className="ctrl-input"
+            >
+              {prodCategories.map((c) => (
+                <option key={c} value={c}>{c === 'all' ? 'Semua Kategori' : c}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Baris per halaman"
+              value={prodPageSize}
+              onChange={(e) => { setProdPageSize(Number(e.target.value)); setProdPage(1); }}
+              className="ctrl-input"
+            >
+              <option value={10}>10 / hal</option>
+              <option value={25}>25 / hal</option>
+              <option value={50}>50 / hal</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Produk / Layanan</th>
+                <th>Kategori</th>
+                <th>Harga</th>
+                <th>Rating</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageProducts.length === 0 ? (
+                <tr>
+                  <td colSpan={5} style={{ textAlign: 'center', color: '#9ca3af', padding: 24 }}>
+                    Tidak ada produk yang cocok dengan filter saat ini.
+                  </td>
+                </tr>
+              ) : (
+                pageProducts.map((p) => (
+                  <tr key={p.slug}>
+                    <td className="mono" style={{ fontSize: 12, color: '#ffb020', whiteSpace: 'nowrap' }}>{p.sku}</td>
+                    <td style={{ color: '#f8fafc', fontWeight: 600 }}>{p.name}</td>
+                    <td>{p.category}</td>
+                    <td className="mono" style={{ whiteSpace: 'nowrap' }}>
+                      {p.isFree || p.price === 0 ? 'GRATIS' : `Rp ${p.price.toLocaleString('id-ID')}`}
+                    </td>
+                    <td style={{ color: '#ffb020', whiteSpace: 'nowrap' }}>★ {p.rating.toFixed(1)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="pager">
+          <span className="mono" style={{ fontSize: 11.5, color: '#9ca3af' }}>
+            Halaman <strong style={{ color: '#fff' }}>{safeProdPage}</strong> dari <strong style={{ color: '#fff' }}>{prodTotalPages}</strong> ({filteredProducts.length} item)
+          </span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button
+              type="button"
+              className="nav-btn mono"
+              disabled={safeProdPage <= 1}
+              onClick={() => setProdPage((p) => Math.max(1, p - 1))}
+            >
+              « Prev
+            </button>
+            <button
+              type="button"
+              className="nav-btn mono"
+              disabled={safeProdPage >= prodTotalPages}
+              onClick={() => setProdPage((p) => Math.min(prodTotalPages, p + 1))}
+            >
+              Next »
+            </button>
+          </div>
+        </div>
+      </section>
 
       <section className="glass card" style={{ marginTop: 18 }}>
         <div className="card-head">

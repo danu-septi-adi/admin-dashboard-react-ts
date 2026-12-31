@@ -122,7 +122,7 @@ No login wall is required in local/demo mode — open `http://localhost:5173/` a
 
 | Service / Setting | Default Demo URL | Notes |
 | :--- | :--- | :--- |
-| **Command Dashboard UI** | `http://localhost:5173/` | Public executive demo (no username/password required). |
+| **Command Dashboard UI** | `http://localhost:5173/` | Public executive demo (no login wall). Includes **Product Table Search, Price/Category Filter, Sticky Scroller & Pagination (`10 / 25 / 50`)** (`v0.1.4`). |
 | **Settings & Dual-Mode (`⚙`)** | Navbar Gear Icon | Switch **`Standalone` ↔ `Integrated`**, edit endpoints, saved in `localStorage`. |
 | **FastAPI AI Analytics** | `http://127.0.0.1:8404` | Graceful fallback snapshot if offline. |
 | **NestJS Product Catalog** | `http://localhost:8201` | Live 10 stores & 200 products counter. |
