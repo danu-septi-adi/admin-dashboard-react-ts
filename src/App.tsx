@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 
 const ANALYTICS_API = 'http://localhost:8404';
 const CATALOG_API = 'http://localhost:8201';
+const INTEGRATION_API = 'http://localhost:8501';
+const WEBHOOK_API = 'http://localhost:8502';
+const SEARCH_API = 'http://localhost:8503';
 
 interface Kpis {
   totalProducts: number;
@@ -31,6 +34,11 @@ export function App() {
   const [products, setProducts] = useState<Product[]>([]);
   const [aiStatus, setAiStatus] = useState('checking');
   const [catStatus, setCatStatus] = useState('checking');
+  const [goStatus, setGoStatus] = useState({
+    integration: { online: false, events: 0 },
+    webhook: { online: false, deliveries: 0, dlq: 0 },
+    search: { online: false, indexed: 0, source: 'offline' },
+  });
 
   useEffect(() => {
     Promise.all([
@@ -41,6 +49,9 @@ export function App() {
       fetch(`${ANALYTICS_API}/api/v1/analytics/anomalies`).then((r) => r.json()).then((d) => d.data && setAnomalies(d.data)).catch(() => {}),
       fetch(`${ANALYTICS_API}/api/v1/analytics/ai-summary`).then((r) => r.json()).then((d) => setSummary(d)).catch(() => {}),
       fetch(`${CATALOG_API}/api/v1/products`).then((r) => r.json()).then((d) => { setProducts(d.data || []); setCatStatus(d.storage || 'live'); }).catch(() => setCatStatus('offline')),
+      fetch(`${INTEGRATION_API}/health/ready`).then((r) => r.json()).then((d) => setGoStatus((s) => ({ ...s, integration: { online: true, events: d.events ?? 0 } }))).catch(() => {}),
+      fetch(`${WEBHOOK_API}/health/ready`).then((r) => r.json()).then((d) => setGoStatus((s) => ({ ...s, webhook: { online: true, deliveries: d.deliveries ?? 0, dlq: d.dlqCount ?? 0 } }))).catch(() => {}),
+      fetch(`${SEARCH_API}/health/ready`).then((r) => r.json()).then((d) => setGoStatus((s) => ({ ...s, search: { online: true, indexed: d.indexed ?? 0, source: d.source ?? 'live' } }))).catch(() => {}),
     ]);
   }, []);
 
@@ -177,6 +188,42 @@ export function App() {
           </div>
         </section>
       </div>
+
+      <section className="glass card" style={{ marginTop: 18 }}>
+        <div className="card-head">
+          <h2 className="card-title">Go Gin Platform Services</h2>
+          <span className="mono" style={{ fontSize: 11, color: '#9ca3af' }}>Integration • Webhook • High-Level Search DSL</span>
+        </div>
+        <div className="kpi-grid" style={{ marginTop: 0 }}>
+          <div className="item">
+            <div className="item-top">
+              <span className="item-title">Search API (:8503)</span>
+              <span className={`dot ${goStatus.search.online ? '' : 'warn'}`} />
+            </div>
+            <div className="item-desc mono">
+              {goStatus.search.online ? `${goStatus.search.indexed} docs indexed (${goStatus.search.source})` : 'offline'}
+            </div>
+          </div>
+          <div className="item">
+            <div className="item-top">
+              <span className="item-title">Integration API (:8501)</span>
+              <span className={`dot ${goStatus.integration.online ? '' : 'warn'}`} />
+            </div>
+            <div className="item-desc mono">
+              {goStatus.integration.online ? `${goStatus.integration.events} WP events queued` : 'offline'}
+            </div>
+          </div>
+          <div className="item">
+            <div className="item-top">
+              <span className="item-title">Webhook Service (:8502)</span>
+              <span className={`dot ${goStatus.webhook.online ? '' : 'warn'}`} />
+            </div>
+            <div className="item-desc mono">
+              {goStatus.webhook.online ? `${goStatus.webhook.deliveries} deliveries • ${goStatus.webhook.dlq} DLQ` : 'offline'}
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section className="glass card" style={{ marginTop: 18 }}>
         <div className="card-head">
