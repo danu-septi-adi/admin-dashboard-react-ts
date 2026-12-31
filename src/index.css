@@ -41,7 +41,7 @@ body::before {
 h1, h2, h3 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; letter-spacing: -0.02em; margin: 0; }
 .mono { font-family: 'JetBrains Mono', monospace; }
 
-.shell { max-width: 1200px; margin: 0 auto; padding: 20px 18px 64px; }
+.shell { max-width: 1320px; margin: 0 auto; padding: 20px 18px 64px; }
 .glass {
   background: var(--glass-fill);
   backdrop-filter: blur(26px) saturate(165%);
@@ -60,12 +60,12 @@ h1, h2, h3 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; letter-spaci
 }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); flex-shrink: 0; white-space: nowrap; }
 .brand img { height: 32px; width: auto; }
-.nav-links { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
-.nav-links a { color: #cbd5e1; text-decoration: none; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.nav-links { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; justify-content: flex-end; }
+.nav-links a { color: #cbd5e1; text-decoration: none; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
 .nav-links a:hover { color: var(--primary); }
 .badge {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap;
   background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14);
 }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }

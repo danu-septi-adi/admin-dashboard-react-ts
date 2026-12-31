@@ -116,7 +116,23 @@ npm run build
 npm run preview -- --port 5173 --strictPort
 ```
 
-- **Dashboard:** `http://localhost:5173/`
+### Demo Credentials & Access Guide
+
+No login wall is required in local/demo mode — open `http://localhost:5173/` and explore live telemetry right away:
+
+| Service / Setting | Default Demo URL | Notes |
+| :--- | :--- | :--- |
+| **Command Dashboard UI** | `http://localhost:5173/` | Public executive demo (no username/password required). |
+| **Settings & Dual-Mode (`⚙`)** | Navbar Gear Icon | Switch **`Standalone` ↔ `Integrated`**, edit endpoints, saved in `localStorage`. |
+| **FastAPI AI Analytics** | `http://127.0.0.1:8404` | Graceful fallback snapshot if offline. |
+| **NestJS Product Catalog** | `http://localhost:8201` | Live 10 stores & 200 products counter. |
+| **Go Gin Integration / Webhook / Search** | `:8501` / `:8502` / `:8503` | Live CORS health strip (`GET /health/ready`). |
+| **ASP.NET Core Reporting** | `http://localhost:8701` | Revenue & CSV export status card. |
+
+### SEO, GEO & Brand Assets (`v0.1.2`)
+- **Open Graph (`1200×630`):** `/brand/og-image.jpg` (Obsidian & Solar Copper preview)
+- **Icons / Title Logo:** `/favicon.ico` (16/32/48), `/brand/favicon-512.png`, `/apple-touch-icon.png`
+- **GEO & Schema:** `geo.region=ID-JI`, `geo.placename=Surabaya`, JSON-LD `WebApplication`, `/robots.txt`
 
 ## License
 
