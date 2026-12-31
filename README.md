@@ -76,22 +76,46 @@ sequenceDiagram
 
 ---
 
-## Quick Start (Docker)
+## Setup Tutorial
+
+### Option A — With Docker (Recommended)
+
+**Prerequisites:** Docker Desktop / Docker Engine + Compose v2.
 
 ```bash
-# Ensure shared network exists (once)
+# 1. Clone repo
+git clone https://github.com/danu-septi-adi/admin-dashboard-react-ts.git
+cd admin-dashboard-react-ts
+
+# 2. Create shared ecosystem network (once)
 docker network create compastian_mesh
 
-# Build and start Dashboard on port 5173
+# 3. Build and start Dashboard on port 5173
 docker compose up -d --build
+
+# 4. Stop container
+docker compose down
 ```
 
-## Local Development
+### Option B — Without Docker (Local Node.js)
+
+**Prerequisites:** Node.js `20+` (FastAPI `:8404`, NestJS `:8201`, and Go Gin `:8501–:8503` optional — shows live status dots & graceful fallback).
 
 ```bash
+# 1. Clone & install dependencies
+git clone https://github.com/danu-septi-adi/admin-dashboard-react-ts.git
+cd admin-dashboard-react-ts
 npm install
+
+# 2. Development mode (HMR)
 npm run dev
+
+# 3. Production build & preview
+npm run build
+npm run preview -- --port 5173 --strictPort
 ```
+
+- **Dashboard:** `http://localhost:5173/`
 
 ## License
 
