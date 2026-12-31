@@ -27,10 +27,13 @@ flowchart LR
     Exec(["Executive / Operations Team"]) --> Dash["React Command Dashboard<br/>(Vite + TypeScript • :5173)"]
     Dash -->|"GET /api/v1/analytics/*"| FA["FastAPI AI Analytics<br/>(:8404)"]
     Dash -->|"GET /api/v1/products"| Nest["NestJS Product Catalog<br/>(:8201)"]
+    Dash -->|"GET /health/ready"| Go["Go Gin Suite<br/>(:8501 / :8502 / :8503)"]
     FA --> KPI["KPI Overview • Sales Trend<br/>AI Summary • Anomalies"]
     Nest --> Cat["Catalog Count &<br/>Free vs Service Split"]
+    Go --> Plat["Platform Health Strip<br/>(Events / Deliveries / Indexed)"]
     KPI --> View["Responsive Dashboard<br/>(Desktop / Laptop / Tablet / Mobile)"]
     Cat --> View
+    Plat --> View
 ```
 
 ### System Data Handling Workflow
@@ -41,26 +44,26 @@ sequenceDiagram
     participant App as React Command Dashboard (:5173)
     participant FA as FastAPI Analytics (:8404)
     participant Nest as NestJS Catalog (:8201)
+    participant Go as Go Gin (:8501 / :8502 / :8503)
 
     Exec->>App: Open Dashboard
     par Fetch Analytics Suite
-        App->>FA: GET /api/v1/analytics/overview
-        App->>FA: GET /api/v1/analytics/sales-trend
-        App->>FA: GET /api/v1/analytics/recommendations
-        App->>FA: GET /api/v1/analytics/anomalies
-        App->>FA: GET /api/v1/analytics/ai-summary
+        App->>FA: GET /api/v1/analytics/{overview,sales-trend,recommendations,anomalies,ai-summary}
     and Fetch Live Catalog
         App->>Nest: GET /api/v1/products
+    and Poll Go Gin Health (CORS Enabled)
+        App->>Go: GET /health/ready (:8501, :8502, :8503)
     end
 
     alt Services Online
-        FA-->>App: Live KPI, Trend, Forecast & Alerts (source badge)
+        FA-->>App: Live KPI, Trend, Forecast & Alerts
         Nest-->>App: Live Product List (count, free vs custom split)
+        Go-->>App: Indexed Docs, WP Events, Deliveries & DLQ Counts
     else Service Unavailable
         App-->>App: Render Graceful Fallback Snapshot + Warning Dot
     end
 
-    App-->>Exec: Update KPI Grid, Bar Chart, AI Summary & Status Badges
+    App-->>Exec: Update KPI Grid, Chart, Platform Strip & Status Badges
 ```
 
 ---
