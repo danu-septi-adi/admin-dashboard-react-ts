@@ -1,5 +1,7 @@
 # Compastian Group — AI Command Dashboard (React + TypeScript + Vite)
 
+**[English](./README.md) · [Bahasa Indonesia](./README.id.md)**
+
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
