@@ -1,0 +1,209 @@
+import { useEffect, useState } from 'react';
+
+const ANALYTICS_API = 'http://localhost:8404';
+const CATALOG_API = 'http://localhost:8201';
+
+interface Kpis {
+  totalProducts: number;
+  freeProducts: number;
+  paidServices: number;
+  estimatedGmvIdr: number;
+  forecastGrowthPct: number;
+  conversionRatePct: number;
+  activeUsers30d: number;
+  aiConfidencePct: number;
+}
+interface TrendPoint { month: string; actual: number | null; forecast: number; }
+interface RecItem { slug: string; name: string; category: string; score: number; reason: string; }
+interface Anomaly { severity: string; title: string; detail: string; source: string; }
+interface Product { slug: string; sku: string; name: string; category: string; price: number; isFree: boolean; rating: number; }
+
+export function App() {
+  const [kpis, setKpis] = useState<Kpis>({
+    totalProducts: 6, freeProducts: 5, paidServices: 1,
+    estimatedGmvIdr: 48500000, forecastGrowthPct: 24.6,
+    conversionRatePct: 4.8, activeUsers30d: 3420, aiConfidencePct: 91.4,
+  });
+  const [trend, setTrend] = useState<TrendPoint[]>([]);
+  const [recs, setRecs] = useState<RecItem[]>([]);
+  const [anomalies, setAnomalies] = useState<Anomaly[]>([]);
+  const [summary, setSummary] = useState<{ headline: string; bullets: string[] } | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [aiStatus, setAiStatus] = useState('checking');
+  const [catStatus, setCatStatus] = useState('checking');
+
+  useEffect(() => {
+    Promise.all([
+      fetch(`${ANALYTICS_API}/health/ready`).then((r) => r.json()).then((d) => setAiStatus(d.storage || 'live')).catch(() => setAiStatus('offline')),
+      fetch(`${ANALYTICS_API}/api/v1/analytics/overview`).then((r) => r.json()).then((d) => d.kpis && setKpis(d.kpis)).catch(() => {}),
+      fetch(`${ANALYTICS_API}/api/v1/analytics/sales-trend`).then((r) => r.json()).then((d) => d.series && setTrend(d.series)).catch(() => {}),
+      fetch(`${ANALYTICS_API}/api/v1/analytics/recommendations`).then((r) => r.json()).then((d) => d.data && setRecs(d.data)).catch(() => {}),
+      fetch(`${ANALYTICS_API}/api/v1/analytics/anomalies`).then((r) => r.json()).then((d) => d.data && setAnomalies(d.data)).catch(() => {}),
+      fetch(`${ANALYTICS_API}/api/v1/analytics/ai-summary`).then((r) => r.json()).then((d) => setSummary(d)).catch(() => {}),
+      fetch(`${CATALOG_API}/api/v1/products`).then((r) => r.json()).then((d) => { setProducts(d.data || []); setCatStatus(d.storage || 'live'); }).catch(() => setCatStatus('offline')),
+    ]);
+  }, []);
+
+  const maxVal = Math.max(70, ...trend.map((t) => Math.max(t.actual ?? 0, t.forecast)));
+
+  return (
+    <div className="shell">
+      <header className="glass topbar">
+        <a className="brand" href="/">
+          <img src="/brand/logo-cg-dark-bg.png" alt="Compastian Group" />
+          <span style={{ fontWeight: 800, fontSize: 15, letterSpacing: '0.06em' }}>
+            COMPASTIAN <span style={{ fontWeight: 400, color: '#9ca3af' }}>COMMAND</span>
+          </span>
+        </a>
+        <div className="nav-links">
+          <span className="badge mono"><span className={`dot ${aiStatus === 'offline' ? 'warn' : ''}`} />AI: {aiStatus}</span>
+          <span className="badge mono"><span className={`dot ${catStatus === 'offline' ? 'warn' : ''}`} />Catalog: {catStatus}</span>
+          <a href="http://localhost:3000/" target="_blank" rel="noreferrer">Marketfront ↗</a>
+          <a href="http://localhost:8082/" target="_blank" rel="noreferrer">Company Profile ↗</a>
+          <a className="btn-primary" href="http://localhost:8404/docs" target="_blank" rel="noreferrer">FastAPI Docs</a>
+        </div>
+      </header>
+
+      <section style={{ padding: '12px 4px 8px' }}>
+        <div className="mono" style={{ fontSize: 11, color: '#ff6a1a', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
+          React + TypeScript • FastAPI AI Analytics • NestJS Catalog
+        </div>
+        <h1 style={{ fontSize: 'clamp(1.8rem, 3.6vw, 2.6rem)', marginTop: 8, color: '#fff' }}>
+          Marketplace Command &amp; AI Analytics
+        </h1>
+        <p style={{ color: '#9ca3af', maxWidth: 680, marginTop: 8, fontSize: 15 }}>
+          Pusat kendali ekosistem Compastian Group: pemantauan GMV, prediksi permintaan AI, rekomendasi produk, anomali operasional, dan sinkronisasi katalog langsung.
+        </p>
+      </section>
+
+      <section className="kpi-grid">
+        <div className="glass kpi">
+          <div className="kpi-label mono">Estimasi GMV (Bulan Ini)</div>
+          <div className="kpi-val">Rp {(kpis.estimatedGmvIdr / 1_000_000).toFixed(1)} Jt</div>
+          <div className="kpi-sub">↑ Proyeksi +{kpis.forecastGrowthPct}% bulan depan</div>
+        </div>
+        <div className="glass kpi">
+          <div className="kpi-label mono">Total Produk &amp; Layanan</div>
+          <div className="kpi-val">{kpis.totalProducts}</div>
+          <div className="kpi-sub">{kpis.freeProducts} gratis • {kpis.paidServices} layanan kustom</div>
+        </div>
+        <div className="glass kpi">
+          <div className="kpi-label mono">Pengguna Aktif (30 Hari)</div>
+          <div className="kpi-val">{kpis.activeUsers30d.toLocaleString('id-ID')}</div>
+          <div className="kpi-sub">Konversi {kpis.conversionRatePct}%</div>
+        </div>
+        <div className="glass kpi">
+          <div className="kpi-label mono">Akurasi Model AI</div>
+          <div className="kpi-val">{kpis.aiConfidencePct}%</div>
+          <div className="kpi-sub">compastian-ranker-v1</div>
+        </div>
+      </section>
+
+      <div className="main-grid">
+        <section className="glass card">
+          <div className="card-head">
+            <h2 className="card-title">Tren Penjualan vs Prediksi AI (Juta Rp)</h2>
+            <span className="mono" style={{ fontSize: 11, color: '#ffb020' }}>Jan* = Forecast</span>
+          </div>
+          <div className="chart-wrap">
+            <svg viewBox="0 0 640 230" width="100%" height="230" role="img" aria-label="Sales trend chart">
+              {trend.map((pt, i) => {
+                const x = 42 + i * 86;
+                const hAct = pt.actual != null ? (pt.actual / maxVal) * 160 : 0;
+                const hFor = (pt.forecast / maxVal) * 160;
+                return (
+                  <g key={pt.month}>
+                    <rect x={x + 22} y={185 - hFor} width="22" height={hFor} rx="6" fill="rgba(255,176,32,0.35)" stroke="#ffb020" strokeWidth="1" />
+                    {pt.actual != null && (
+                      <rect x={x} y={185 - hAct} width="22" height={hAct} rx="6" fill="#ff6a1a" />
+                    )}
+                    <text x={x + 22} y="208" textAnchor="middle" fill="#9ca3af" fontSize="12" fontFamily="JetBrains Mono, monospace">
+                      {pt.month}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        </section>
+
+        <section className="glass card">
+          <div className="card-head">
+            <h2 className="card-title">Ringkasan Eksekutif AI</h2>
+          </div>
+          <p style={{ fontSize: 14, color: '#f8fafc', fontWeight: 600, marginTop: 0 }}>
+            {summary?.headline ?? 'Memuat analisis AI dari FastAPI...'}
+          </p>
+          <ul style={{ paddingLeft: 18, color: '#9ca3af', fontSize: 13.5, lineHeight: 1.7 }}>
+            {(summary?.bullets ?? []).map((b) => (
+              <li key={b} style={{ marginBottom: 8 }}>{b}</li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <div className="main-grid">
+        <section className="glass card">
+          <div className="card-head">
+            <h2 className="card-title">Rekomendasi Produk AI</h2>
+          </div>
+          <div className="list">
+            {recs.map((r) => (
+              <div key={r.slug} className="item">
+                <div className="item-top">
+                  <span className="item-title">{r.name}</span>
+                  <span className="score mono">Score {r.score}</span>
+                </div>
+                <div className="item-desc">{r.category} • {r.reason}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="glass card">
+          <div className="card-head">
+            <h2 className="card-title">Deteksi Anomali &amp; Alert</h2>
+          </div>
+          <div className="list">
+            {anomalies.map((a) => (
+              <div key={a.title} className="item">
+                <div className="item-top">
+                  <span className="item-title">{a.title}</span>
+                  <span className="mono" style={{ fontSize: 11, color: a.severity === 'medium' ? '#f59e0b' : '#38bdf8', textTransform: 'uppercase' }}>{a.severity}</span>
+                </div>
+                <div className="item-desc">{a.detail}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <section className="glass card" style={{ marginTop: 18 }}>
+        <div className="card-head">
+          <h2 className="card-title">Katalog Live (NestJS API :8201)</h2>
+          <a className="btn-primary" href="http://localhost:3000/" target="_blank" rel="noreferrer">Buka Marketfront</a>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr><th>SKU</th><th>Nama Produk</th><th>Kategori</th><th>Harga</th><th>Rating</th></tr>
+            </thead>
+            <tbody>
+              {products.map((p) => (
+                <tr key={p.slug}>
+                  <td className="mono">{p.sku}</td>
+                  <td style={{ color: '#fff', fontWeight: 600 }}>{p.name}</td>
+                  <td>{p.category}</td>
+                  <td style={{ color: '#ffb020', fontWeight: 600 }}>{p.isFree || p.price === 0 ? 'GRATIS' : `Rp ${p.price.toLocaleString('id-ID')}`}</td>
+                  <td>★ {p.rating.toFixed(1)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default App;

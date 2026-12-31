@@ -1,0 +1,15 @@
+services:
+  admin-dashboard:
+    build: .
+    container_name: compastian-admin-dashboard
+    ports:
+      - "5173:80"
+    environment:
+      VITE_API_GATEWAY_URL: ${VITE_API_GATEWAY_URL:-http://localhost:8000}
+    networks:
+      - compastian_mesh
+    restart: unless-stopped
+
+networks:
+  compastian_mesh:
+    external: true

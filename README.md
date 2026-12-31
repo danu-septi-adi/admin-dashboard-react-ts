@@ -1,0 +1,40 @@
+# Compastian Group — AI Command Dashboard (React + TypeScript + Vite)
+
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Multi--Stage-2496ED?logo=docker&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+Internal **Executive & AI Command Dashboard** for the **Compastian Group** ecosystem, built with **Obsidian & Solar Copper** optical-glass UI and connected live to **FastAPI AI Analytics (`:8404`)** and **NestJS Product Catalog (`:8201`)**.
+
+---
+
+## Key Features
+
+- **Live Ecosystem KPIs:** Overview metrics, sales trend bars, top product recommendations, anomaly alerts, and AI-generated executive summaries.
+- **Cross-Service Navigation:** Direct links to the **Next.js Marketfront (`:3000`)** and **WordPress Company Profile (`:8082`)**.
+- **Lightweight Optical-Glass UI:** Zero heavy charting library bloat, instant Vite production build (`< 500ms`), and responsive desktop/tablet/mobile layout.
+
+---
+
+## Quick Start (Docker)
+
+```bash
+# Ensure shared network exists (once)
+docker network create compastian_mesh
+
+# Build and start Dashboard on port 5173
+docker compose up -d --build
+```
+
+## Local Development
+
+```bash
+npm install
+npm run dev
+```
+
+## License
+
+Released under the **[MIT License](./LICENSE)** © 2026 **Danu Septi Adi (Compastian Group)**.
