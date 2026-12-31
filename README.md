@@ -33,6 +33,36 @@ flowchart LR
     Cat --> View
 ```
 
+### System Data Handling Workflow
+
+```mermaid
+sequenceDiagram
+    actor Exec as Executive / Ops User
+    participant App as React Command Dashboard (:5173)
+    participant FA as FastAPI Analytics (:8404)
+    participant Nest as NestJS Catalog (:8201)
+
+    Exec->>App: Open Dashboard
+    par Fetch Analytics Suite
+        App->>FA: GET /api/v1/analytics/overview
+        App->>FA: GET /api/v1/analytics/sales-trend
+        App->>FA: GET /api/v1/analytics/recommendations
+        App->>FA: GET /api/v1/analytics/anomalies
+        App->>FA: GET /api/v1/analytics/ai-summary
+    and Fetch Live Catalog
+        App->>Nest: GET /api/v1/products
+    end
+
+    alt Services Online
+        FA-->>App: Live KPI, Trend, Forecast & Alerts (source badge)
+        Nest-->>App: Live Product List (count, free vs custom split)
+    else Service Unavailable
+        App-->>App: Render Graceful Fallback Snapshot + Warning Dot
+    end
+
+    App-->>Exec: Update KPI Grid, Bar Chart, AI Summary & Status Badges
+```
+
 ---
 
 ## Key Features
