@@ -10,6 +10,12 @@ Internal **Executive & AI Command Dashboard** for the **Compastian Group** ecosy
 
 ---
 
+## Screenshots
+
+![AI Command Dashboard Desktop](./docs/screenshots/desktop.jpg)
+
+---
+
 ## Key Features
 
 - **Live Ecosystem KPIs:** Overview metrics, sales trend bars, top product recommendations, anomaly alerts, and AI-generated executive summaries.
