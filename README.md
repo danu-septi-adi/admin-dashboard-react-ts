@@ -20,6 +20,21 @@ Internal **Executive & AI Command Dashboard** for the **Compastian Group** ecosy
 
 ---
 
+## Business Process & Data Flow
+
+```mermaid
+flowchart LR
+    Exec(["Executive / Operations Team"]) --> Dash["React Command Dashboard<br/>(Vite + TypeScript • :5173)"]
+    Dash -->|"GET /api/v1/analytics/*"| FA["FastAPI AI Analytics<br/>(:8404)"]
+    Dash -->|"GET /api/v1/products"| Nest["NestJS Product Catalog<br/>(:8201)"]
+    FA --> KPI["KPI Overview • Sales Trend<br/>AI Summary • Anomalies"]
+    Nest --> Cat["Catalog Count &<br/>Free vs Service Split"]
+    KPI --> View["Responsive Dashboard<br/>(Desktop / Laptop / Tablet / Mobile)"]
+    Cat --> View
+```
+
+---
+
 ## Key Features
 
 - **Live Ecosystem KPIs:** Overview metrics, sales trend bars, top product recommendations, anomaly alerts, and AI-generated executive summaries.
