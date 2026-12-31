@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 
-const ANALYTICS_API = 'http://localhost:8404';
-const CATALOG_API = 'http://localhost:8201';
-const INTEGRATION_API = 'http://localhost:8501';
-const WEBHOOK_API = 'http://localhost:8502';
-const SEARCH_API = 'http://localhost:8503';
+const DEFAULT_CFG = {
+  mode: 'standalone' as 'standalone' | 'integrated',
+  analyticsApi: 'http://localhost:8404',
+  catalogApi: 'http://localhost:8201',
+  integrationApi: 'http://localhost:8501',
+  webhookApi: 'http://localhost:8502',
+  searchApi: 'http://localhost:8503',
+  reportingApi: 'http://localhost:8701',
+};
 
 interface Kpis {
   totalProducts: number;
@@ -34,26 +38,41 @@ export function App() {
   const [products, setProducts] = useState<Product[]>([]);
   const [aiStatus, setAiStatus] = useState('checking');
   const [catStatus, setCatStatus] = useState('checking');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [cfg, setCfg] = useState<typeof DEFAULT_CFG>(() => {
+    try {
+      const raw = localStorage.getItem('cg_command_settings');
+      return raw ? { ...DEFAULT_CFG, ...JSON.parse(raw) } : DEFAULT_CFG;
+    } catch { return DEFAULT_CFG; }
+  });
   const [goStatus, setGoStatus] = useState({
     integration: { online: false, events: 0 },
     webhook: { online: false, deliveries: 0, dlq: 0 },
     search: { online: false, indexed: 0, source: 'offline' },
+    reporting: { online: false, total: 0 },
   });
+
+  const saveCfg = (next: typeof DEFAULT_CFG) => {
+    setCfg(next);
+    try { localStorage.setItem('cg_command_settings', JSON.stringify(next)); } catch {}
+    setSettingsOpen(false);
+  };
 
   useEffect(() => {
     Promise.all([
-      fetch(`${ANALYTICS_API}/health/ready`).then((r) => r.json()).then((d) => setAiStatus(d.storage || 'live')).catch(() => setAiStatus('offline')),
-      fetch(`${ANALYTICS_API}/api/v1/analytics/overview`).then((r) => r.json()).then((d) => d.kpis && setKpis(d.kpis)).catch(() => {}),
-      fetch(`${ANALYTICS_API}/api/v1/analytics/sales-trend`).then((r) => r.json()).then((d) => d.series && setTrend(d.series)).catch(() => {}),
-      fetch(`${ANALYTICS_API}/api/v1/analytics/recommendations`).then((r) => r.json()).then((d) => d.data && setRecs(d.data)).catch(() => {}),
-      fetch(`${ANALYTICS_API}/api/v1/analytics/anomalies`).then((r) => r.json()).then((d) => d.data && setAnomalies(d.data)).catch(() => {}),
-      fetch(`${ANALYTICS_API}/api/v1/analytics/ai-summary`).then((r) => r.json()).then((d) => setSummary(d)).catch(() => {}),
-      fetch(`${CATALOG_API}/api/v1/products`).then((r) => r.json()).then((d) => { setProducts(d.data || []); setCatStatus(d.storage || 'live'); }).catch(() => setCatStatus('offline')),
-      fetch(`${INTEGRATION_API}/health/ready`).then((r) => r.json()).then((d) => setGoStatus((s) => ({ ...s, integration: { online: true, events: d.events ?? 0 } }))).catch(() => {}),
-      fetch(`${WEBHOOK_API}/health/ready`).then((r) => r.json()).then((d) => setGoStatus((s) => ({ ...s, webhook: { online: true, deliveries: d.deliveries ?? 0, dlq: d.dlqCount ?? 0 } }))).catch(() => {}),
-      fetch(`${SEARCH_API}/health/ready`).then((r) => r.json()).then((d) => setGoStatus((s) => ({ ...s, search: { online: true, indexed: d.indexed ?? 0, source: d.source ?? 'live' } }))).catch(() => {}),
+      fetch(`${cfg.analyticsApi}/health/ready`).then((r) => r.json()).then((d) => setAiStatus(d.storage || 'live')).catch(() => setAiStatus('offline')),
+      fetch(`${cfg.analyticsApi}/api/v1/analytics/overview`).then((r) => r.json()).then((d) => d.kpis && setKpis(d.kpis)).catch(() => {}),
+      fetch(`${cfg.analyticsApi}/api/v1/analytics/sales-trend`).then((r) => r.json()).then((d) => d.series && setTrend(d.series)).catch(() => {}),
+      fetch(`${cfg.analyticsApi}/api/v1/analytics/recommendations`).then((r) => r.json()).then((d) => d.data && setRecs(d.data)).catch(() => {}),
+      fetch(`${cfg.analyticsApi}/api/v1/analytics/anomalies`).then((r) => r.json()).then((d) => d.data && setAnomalies(d.data)).catch(() => {}),
+      fetch(`${cfg.analyticsApi}/api/v1/analytics/ai-summary`).then((r) => r.json()).then((d) => setSummary(d)).catch(() => {}),
+      fetch(`${cfg.catalogApi}/api/v1/products`).then((r) => r.json()).then((d) => { setProducts(d.data || []); setCatStatus(d.storage || 'live'); }).catch(() => setCatStatus('offline')),
+      fetch(`${cfg.integrationApi}/health/ready`).then((r) => r.json()).then((d) => setGoStatus((s) => ({ ...s, integration: { online: true, events: d.events ?? 0 } }))).catch(() => {}),
+      fetch(`${cfg.webhookApi}/health/ready`).then((r) => r.json()).then((d) => setGoStatus((s) => ({ ...s, webhook: { online: true, deliveries: d.deliveries ?? 0, dlq: d.dlqCount ?? 0 } }))).catch(() => {}),
+      fetch(`${cfg.searchApi}/health/ready`).then((r) => r.json()).then((d) => setGoStatus((s) => ({ ...s, search: { online: true, indexed: d.indexed ?? 0, source: d.source ?? 'live' } }))).catch(() => {}),
+      fetch(`${cfg.reportingApi}/health/ready`).then((r) => r.json()).then((d) => setGoStatus((s) => ({ ...s, reporting: { online: true, total: d.reportCount ?? 0 } }))).catch(() => {}),
     ]);
-  }, []);
+  }, [cfg]);
 
   const maxVal = Math.max(70, ...trend.map((t) => Math.max(t.actual ?? 0, t.forecast)));
 
@@ -71,7 +90,10 @@ export function App() {
           <span className="badge mono"><span className={`dot ${catStatus === 'offline' ? 'warn' : ''}`} />Catalog: {catStatus}</span>
           <a href="http://localhost:3000/" target="_blank" rel="noreferrer">Marketfront ↗</a>
           <a href="http://localhost:8082/" target="_blank" rel="noreferrer">Company Profile ↗</a>
-          <a className="btn-primary" href="http://localhost:8404/docs" target="_blank" rel="noreferrer">FastAPI Docs</a>
+          <button type="button" className="badge mono" style={{ cursor: 'pointer', color: '#f8fafc' }} onClick={() => setSettingsOpen(true)}>
+            ⚙ Settings ({cfg.mode})
+          </button>
+          <a className="btn-primary" href={`${cfg.analyticsApi}/docs`} target="_blank" rel="noreferrer">FastAPI Docs</a>
         </div>
       </header>
 
@@ -222,8 +244,67 @@ export function App() {
               {goStatus.webhook.online ? `${goStatus.webhook.deliveries} deliveries • ${goStatus.webhook.dlq} DLQ` : 'offline'}
             </div>
           </div>
+          <div className="item">
+            <div className="item-top">
+              <span className="item-title">Reporting API .NET (:8701)</span>
+              <span className={`dot ${goStatus.reporting.online ? '' : 'warn'}`} />
+            </div>
+            <div className="item-desc mono">
+              {goStatus.reporting.online ? `${goStatus.reporting.total} reports ready` : 'offline'}
+            </div>
+          </div>
         </div>
       </section>
+
+      {settingsOpen && (
+        <div
+          style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+          onClick={() => setSettingsOpen(false)}
+        >
+          <div className="glass card" style={{ width: '100%', maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+            <div className="card-head">
+              <h2 className="card-title">⚙ Ecosystem Settings (v0.1.1)</h2>
+              <button type="button" className="badge mono" style={{ cursor: 'pointer', color: '#fff' }} onClick={() => setSettingsOpen(false)}>✕</button>
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+              {(['standalone', 'integrated'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={cfg.mode === m ? 'btn-primary' : 'badge mono'}
+                  style={{ flex: 1, cursor: 'pointer', justifyContent: 'center', textTransform: 'capitalize', color: '#fff' }}
+                  onClick={() => setCfg((c) => ({ ...c, mode: m }))}
+                >
+                  {m} Mode
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'grid', gap: 10, fontSize: 12 }}>
+              {([
+                ['analyticsApi', 'FastAPI Analytics (:8404)'],
+                ['catalogApi', 'NestJS Catalog (:8201)'],
+                ['integrationApi', 'Go Gin Integration (:8501)'],
+                ['webhookApi', 'Go Gin Webhook (:8502)'],
+                ['searchApi', 'Go Gin Search (:8503)'],
+                ['reportingApi', 'ASP.NET Core Reporting (:8701)'],
+              ] as const).map(([key, label]) => (
+                <label key={key} style={{ display: 'block', color: '#9ca3af' }}>
+                  {label}
+                  <input
+                    value={cfg[key]}
+                    onChange={(e) => setCfg({ ...cfg, [key]: e.target.value })}
+                    style={{ width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(255,255,255,0.05)', color: '#fff' }}
+                  />
+                </label>
+              ))}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 18 }}>
+              <button type="button" className="badge mono" style={{ cursor: 'pointer', color: '#cbd5e1' }} onClick={() => saveCfg(DEFAULT_CFG)}>Reset</button>
+              <button type="button" className="btn-primary" onClick={() => saveCfg(cfg)}>Simpan &amp; Terapkan</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <section className="glass card" style={{ marginTop: 18 }}>
         <div className="card-head">

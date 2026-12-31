@@ -72,6 +72,7 @@ sequenceDiagram
 
 - **Live Ecosystem KPIs:** Overview metrics, sales trend bars, top product recommendations, anomaly alerts, and AI-generated executive summaries.
 - **Cross-Service Navigation:** Direct links to the **Next.js Marketfront (`:3000`)** and **WordPress Company Profile (`:8082`)**.
+- **Ecosystem Settings & Dual-Mode GUI (`v0.1.1`):** Interactive `Settings (standalone/integrated)` modal to configure all 6 service endpoints (`:8404`, `:8201`, `:8501`, `:8502`, `:8503`, `:8701`) live via `localStorage`, plus **ASP.NET Core Reporting (`:8701`)** health card.
 - **Lightweight Optical-Glass UI:** Zero heavy charting library bloat, instant Vite production build (`< 500ms`), and responsive desktop/tablet/mobile layout.
 
 ---
