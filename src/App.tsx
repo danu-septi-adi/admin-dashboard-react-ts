@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { TeamAccessPanel, type AdminUser } from './TeamAccessPanel';
 
 const DEFAULT_CFG = {
   mode: 'standalone' as 'standalone' | 'integrated',
@@ -45,6 +46,12 @@ export function App() {
   const [prodCat, setProdCat] = useState('all');
   const [prodPage, setProdPage] = useState(1);
   const [prodPageSize, setProdPageSize] = useState(10);
+  const [teamUser, setTeamUser] = useState<AdminUser | null>(null);
+  const [teamToken, setTeamToken] = useState('');
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPass, setLoginPass] = useState('');
+  const [loginErr, setLoginErr] = useState('');
   const [cfg, setCfg] = useState<typeof DEFAULT_CFG>(() => {
     try {
       const raw = localStorage.getItem('cg_command_settings');
@@ -80,6 +87,49 @@ export function App() {
     ]);
   }, [cfg]);
 
+  useEffect(() => {
+    try {
+      const tok = localStorage.getItem('cg_team_token');
+      if (!tok) return;
+      fetch(`${cfg.catalogApi}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${tok}` } })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (j?.user && (j.user.role === 'super_admin' || j.user.role === 'team_admin')) {
+            setTeamUser(j.user);
+            setTeamToken(tok);
+          } else {
+            localStorage.removeItem('cg_team_token');
+          }
+        })
+        .catch(() => {});
+    } catch {}
+  }, [cfg.catalogApi]);
+
+  const doTeamLogin = async (email: string, password: string) => {
+    setLoginErr('');
+    try {
+      const res = await fetch(`${cfg.catalogApi}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, platform: 'command_dashboard' }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.message || 'Login ditolak');
+      setTeamUser(j.user);
+      setTeamToken(j.token);
+      setLoginOpen(false);
+      try { localStorage.setItem('cg_team_token', j.token); } catch {}
+    } catch (e: unknown) {
+      setLoginErr(e instanceof Error ? e.message : 'Gagal terhubung ke API auth');
+    }
+  };
+
+  const doTeamLogout = () => {
+    setTeamUser(null);
+    setTeamToken('');
+    try { localStorage.removeItem('cg_team_token'); } catch {}
+  };
+
   const maxVal = Math.max(70, ...trend.map((t) => Math.max(t.actual ?? 0, t.forecast)));
   const prodCategories = ['all', ...Array.from(new Set(products.map((p) => p.category)))];
   const filteredProducts = products.filter((p) => {
@@ -114,7 +164,10 @@ export function App() {
         <nav className="nav-links" aria-label="Navigasi Utama">
           <a href="http://localhost:3000/" target="_blank" rel="noreferrer">Marketfront ↗</a>
           <a href="http://localhost:8082/" target="_blank" rel="noreferrer">Company Profile ↗</a>
-          <button type="button" className="nav-btn mono" onClick={() => setSettingsOpen(true)}>
+          <button type="button" className="nav-btn mono" onClick={() => (teamUser ? doTeamLogout() : setLoginOpen(true))}>
+            {teamUser ? `🛡 ${teamUser.role === 'super_admin' ? 'Super Admin' : 'Team'} • Keluar` : 'Login Team'}
+          </button>
+          <button type="button" className="nav-btn mono" onClick={() => (teamUser ? setSettingsOpen(true) : setLoginOpen(true))}>
             ⚙ Settings
           </button>
           <a className="btn-primary" href={`${cfg.analyticsApi}/docs`} target="_blank" rel="noreferrer">FastAPI Docs</a>
@@ -424,6 +477,41 @@ export function App() {
         </div>
       </section>
 
+      {teamUser?.role === 'super_admin' && teamToken && (
+        <TeamAccessPanel catalogApi={cfg.catalogApi} token={teamToken} currentUserId={teamUser.id} />
+      )}
+
+      {loginOpen && (
+        <div
+          style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(0,0,0,0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+          onClick={() => setLoginOpen(false)}
+        >
+          <div className="glass card" style={{ width: '100%', maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
+            <div className="card-head">
+              <h2 className="card-title">🛡 Login Team Compastian Group</h2>
+              <button type="button" className="badge mono" style={{ cursor: 'pointer', color: '#fff' }} onClick={() => setLoginOpen(false)}>✕</button>
+            </div>
+            <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 12 }}>
+              Hanya akun dengan izin platform <strong style={{ color: '#ffb020' }}>command_dashboard</strong> yang dapat masuk.
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+              <button type="button" className="nav-btn mono" style={{ justifyContent: 'center', borderColor: 'rgba(16,185,129,0.4)', color: '#6ee7b7' }} onClick={() => doTeamLogin('superadmin@compastian.com', 'demo1234')}>
+                Super Admin
+              </button>
+              <button type="button" className="nav-btn mono" style={{ justifyContent: 'center', borderColor: 'rgba(255,176,32,0.4)', color: '#fde68a' }} onClick={() => doTeamLogin('team@compastian.com', 'demo1234')}>
+                Team Ops
+              </button>
+            </div>
+            <form onSubmit={(e) => { e.preventDefault(); doTeamLogin(loginEmail, loginPass); }} style={{ display: 'grid', gap: 10 }}>
+              <input required type="email" placeholder="email@compastian.com" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} className="ctrl-input" />
+              <input required type="password" placeholder="Password" value={loginPass} onChange={(e) => setLoginPass(e.target.value)} className="ctrl-input" />
+              {loginErr && <div style={{ fontSize: 12, color: '#fda4af' }}>{loginErr}</div>}
+              <button type="submit" className="btn-primary">Masuk ke Dashboard</button>
+            </form>
+          </div>
+        </div>
+      )}
+
       {settingsOpen && (
         <div
           style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
@@ -473,31 +561,6 @@ export function App() {
           </div>
         </div>
       )}
-
-      <section className="glass card" style={{ marginTop: 18 }}>
-        <div className="card-head">
-          <h2 className="card-title">Katalog Live (NestJS API :8201)</h2>
-          <a className="btn-primary" href="http://localhost:3000/" target="_blank" rel="noreferrer">Buka Marketfront</a>
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr><th>SKU</th><th>Nama Produk</th><th>Kategori</th><th>Harga</th><th>Rating</th></tr>
-            </thead>
-            <tbody>
-              {products.map((p) => (
-                <tr key={p.slug}>
-                  <td className="mono">{p.sku}</td>
-                  <td style={{ color: '#fff', fontWeight: 600 }}>{p.name}</td>
-                  <td>{p.category}</td>
-                  <td style={{ color: '#ffb020', fontWeight: 600 }}>{p.isFree || p.price === 0 ? 'GRATIS' : `Rp ${p.price.toLocaleString('id-ID')}`}</td>
-                  <td>★ {p.rating.toFixed(1)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </div>
   );
 }
