@@ -15,10 +15,8 @@ Internal **Executive & AI Command Dashboard** for the **Compastian Group** ecosy
 | Desktop (`1440×900`) | Laptop (`1024×768`) |
 | :---: | :---: |
 | ![Desktop](./docs/screenshots/desktop.jpg) | ![Laptop](./docs/screenshots/laptop.jpg) |
-
-| Tablet (`768×1024`) |
-| :---: |
-| ![Tablet](./docs/screenshots/tablet.jpg) |
+| **Tablet (`768×1024`)** | **Mobile (`390×844` • `0px` Overflow)** |
+| ![Tablet](./docs/screenshots/tablet.jpg) | ![Mobile](./docs/screenshots/mobile.jpg) |
 
 ---
 
